@@ -3,14 +3,15 @@ function cfg = getDefaultConfig()
     cfg = struct();
     
     % --- 1. 入出力・ファイル設定 (IO) ---
-    cfg.io.csvPathPrimary  = fullfile('data/1bit_reconstruct', 'conv1bit.csv');
+    cfg.io.csvPathPrimary  = fullfile('data/1bit_reconstruct', 'conv1bit_sim.csv');
     cfg.io.csvPathFallback = fullfile('data/1bit_reconstruct', 'conv1bit_sim.csv');
     
     % --- 2. ハードウェア・サンプリング設定 (Hardware) ---
     cfg.hw.currAwgRate         = 16.0e9;             % 実効 16.0 GSa/s
     cfg.hw.effectiveSymbolRate = 2.0e9;              % 2 Gbaud
-    cfg.hw.T_sym               = 1 / cfg.hw.effectiveSymbolRate;
-    
+    cfg.hw.T_sym               = 1 / cfg.hw.effectiveSymbolRate;    
+    cfg.bit_depth              = 1;                  % 画像のビット深度を設定 (1, 2, 3, ..., 8)
+
     % --- 3. プレアンブル設定 (Preamble) ---
     % スーパープレアンブル (Order 13)
     cfg.preamble.super.order = 13;

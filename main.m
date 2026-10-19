@@ -26,8 +26,9 @@ t_super_start = signal.detectSuperPreamble(y_raw, t_raw, Fs_meas, sp_ref, E_sp_r
     t_raw, y_raw, t_super_start, fp_ref, E_fp_r, cfg);
 
 % --- 5.5 評価指標の計算 (Evaluation) ---
-% 事前にconv1bit_sim.csv から生成して保存した正解画像をロード
-idealPath = fullfile('data/1bit_reconstruct', 'ideal_images.mat');
+% ビット深度に応じたフォルダパスを自動生成
+dataFolderName = sprintf('%dbit_reconstruct', cfg.bit_depth);
+idealPath = fullfile('data', dataFolderName, 'ideal_images.mat');
 
 if isfile(idealPath)
     load(idealPath, 'idealImages');
@@ -35,6 +36,7 @@ if isfile(idealPath)
 else
     warning('正解データ (%s) が見つかりません。評価をスキップします。', idealPath);
 end
+
 % --- 6. プロット表示 ---
 vis.plotTimeline(t_raw, y_raw, t_super_start, frameBoundaries, cfg);
 vis.showImages(recoveredImages, cfg);

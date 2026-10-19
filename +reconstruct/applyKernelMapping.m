@@ -31,4 +31,20 @@ function img = applyKernelMapping(sym_samples, cfg)
     if maxVal > minVal
         img = (img - minVal) / (maxVal - minVal);
     end
+    % N bit 量子化処理
+    if isfield(cfg, 'bit_depth') && isfield(cfg.recon, 'kernel_weights')
+        % 1. 入力画像の最大画素値 (例: 1bit -> 1, 2bit -> 3, 8bit -> 255)
+        max_pixel_val = (2^cfg.bit_depth) - 1;
+        
+        % 2. カーネルの重み合計 (例: [1,1] -> 2, [1,0] -> 1)
+        kernel_sum = sum(cfg.recon.kernel_weights(:));
+        
+        % 3. 畳み込み後の理論上の最大出力値
+        % (例: 1bit & [1,1] -> 2 ... つまり0,1,2の3値)
+        % (例: 2bit & [1,1] -> 6 ... つまり0,1,2,3,4,5,6の7値)
+        max_conv_val = max_pixel_val * kernel_sum;
+        
+        % 0.0〜1.0 の連続値を理論上の離散値 (0 〜 max_conv_val) にマッピング
+        img = round(img * max_conv_val);
+    end
 end
