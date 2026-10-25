@@ -14,16 +14,22 @@ function [ref_ac, E_ref, N_ref] = generatePreambleRef(order, taps, addDummy, Fs_
         reg = [fb, reg(1:end-1)];
     end
     
-    % フレームプレアンブル(Order 8)用のダミービット追加
+    % フレームプレアンブル(Order)用のダミービット追加
     if addDummy
         bits = [bits; 0];
     end
     
     symbols = (double(bits) * 2) - 1;
     
+    if order == cfg.preamble.super.order
+        sps = cfg.preamble.super.sps;
+    else
+        sps = cfg.preamble.frame.sps;
+    end
+    
     % サンプリングと遅延加算（1bitコンパレータ特性の模擬）
-    samples = repelem(symbols, 8);
-    del     = [repmat(-1, 8, 1); samples(1:end-8)];
+    samples = repelem(symbols, sps);
+    del     = [repmat(-1, sps, 1); samples(1:end-sps)];
     conv_sig = samples + del;
     
     % AWGのレートからオシロスコープのレートへ補間

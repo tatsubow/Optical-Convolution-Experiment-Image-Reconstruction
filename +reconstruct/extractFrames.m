@@ -58,8 +58,7 @@ function [recoveredImages, frameBoundaries] = extractFrames(t_raw, y_raw, t_supe
         frameBoundaries(k).pay_start = pay_actual_start_t;
         frameBoundaries(k).pay_end   = pay_actual_end_t;
         
-        % ペイロードシンボルの中心点を抽出
-        sym_centers_t = pay_actual_start_t(1) + ((1:N_pay_sym) - 0.5) * T_sym;
+        sym_centers_t = pay_actual_start_t + ((1:N_pay_sym) - 0.5) * T_sym;
         sym_samples   = interp1(t_raw, y_raw, sym_centers_t, 'linear', 'extrap');
         
         % 汎用カーネルマッピング関数への委譲

@@ -26,17 +26,23 @@ function [t_super_start, t_super_start_idx] = detectSuperPreamble(y_raw, t_raw, 
     zncc_sp = conv_sp ./ (sqrt(E_y_sp * E_sp_r) + 1e-12);
     [~, znccPeakIdx] = max(zncc_sp);
     
-    % ピーク位置から少し遡って、最初のエッジ（立ち上がり）を精密探索
-    searchStartIdx = max(1, znccPeakIdx - round(Fs_meas * cfg.search.spSearchOffset));
-    y_search = y_raw(searchStartIdx : znccPeakIdx);
-    
-    bg_noise = mean(y_raw(max(1, searchStartIdx - round(Fs_meas * cfg.search.spBgNoiseWindow)) : searchStartIdx));
-    edgeThresh = bg_noise + 0.25 * (max(y_search) - bg_noise);
-    firstEdgeOffset = find(y_search >= edgeThresh, 1, 'first');
-    
-    if ~isempty(firstEdgeOffset)
-        t_super_start_idx = searchStartIdx + firstEdgeOffset - 1;
+    % フラグによる処理の分岐
+    if isfield(cfg.search, 'enableSpEdgeSearch') && cfg.search.enableSpEdgeSearch
+        % 実験データ用：波形のなまりを補正するため巻き戻してエッジ探索
+        searchStartIdx = max(1, znccPeakIdx - round(Fs_meas * cfg.search.spSearchOffset));
+        y_search = y_raw(searchStartIdx : znccPeakIdx);
+        
+        bg_noise = mean(y_raw(max(1, searchStartIdx - round(Fs_meas * cfg.search.spBgNoiseWindow)) : searchStartIdx));
+        edgeThresh = bg_noise + 0.25 * (max(y_search) - bg_noise);
+        firstEdgeOffset = find(y_search >= edgeThresh, 1, 'first');
+        
+        if ~isempty(firstEdgeOffset)
+            t_super_start_idx = searchStartIdx + firstEdgeOffset - 1;
+        else
+            t_super_start_idx = znccPeakIdx;
+        end
     else
+        % シミュレーション用：ZNCCのピーク位置をそのまま開始位置とする
         t_super_start_idx = znccPeakIdx;
     end
     
