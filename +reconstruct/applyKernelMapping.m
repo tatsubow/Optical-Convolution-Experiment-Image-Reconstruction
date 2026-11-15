@@ -12,7 +12,6 @@ function img = applyKernelMapping(sym_samples, cfg)
     kernel_size   = kh * kw;       % 2
     
     % サンプル位相の設定 (1 または 2)
-    % 1パッチ内の2サンプルのうち、どちらを抽出するかでエッジの抽出特性が変わります
     sample_phase = 2; 
     
     if length(sym_samples) >= total_patches * kernel_size
@@ -22,29 +21,36 @@ function img = applyKernelMapping(sym_samples, cfg)
     end
     
     % 1行27ピクセルのデータを正しく 28x27 (高さ28, 幅27) に再構成
-    % [out_w, out_h]' とすることで、1Dデータの27要素ごとに行として転置展開されます
     img = reshape(raw_vals(1:total_patches), [out_w, out_h])';
     
-    % レンジ正規化（0.0 ～ 1.0）
-    minVal = min(img(:));
-    maxVal = max(img(:));
-    if maxVal > minVal
-        img = (img - minVal) / (maxVal - minVal);
-    end
-    % N bit 量子化処理
+    % ==================================================
+    % 修正部分: ロバストな量子化（クラスタリングベース）
+    % ==================================================
     if isfield(cfg, 'bit_depth') && isfield(cfg.recon, 'kernel_weights')
-        % 1. 入力画像の最大画素値 (例: 1bit -> 1, 2bit -> 3, 8bit -> 255)
+        % 1. 理論上の最大画素値と畳み込み後の最大出力値（階調数-1）
         max_pixel_val = (2^cfg.bit_depth) - 1;
-        
-        % 2. カーネルの重み合計 (例: [1,1] -> 2, [1,0] -> 1)
         kernel_sum = sum(cfg.recon.kernel_weights(:));
-        
-        % 3. 畳み込み後の理論上の最大出力値
-        % (例: 1bit & [1,1] -> 2 ... つまり0,1,2の3値)
-        % (例: 2bit & [1,1] -> 6 ... つまり0,1,2,3,4,5,6の7値)
         max_conv_val = max_pixel_val * kernel_sum;
+        num_levels = max_conv_val + 1; % 2bitなら 7値
         
-        % 0.0〜1.0 の連続値を理論上の離散値 (0 〜 max_conv_val) にマッピング
-        img = round(img * max_conv_val);
+        % 2. imquantize を使用したロバストな多値化
+        try
+            thresh = multithresh(img, num_levels - 1);
+            quantized_img = imquantize(img, thresh);
+            img = quantized_img - 1;
+        catch
+            minVal = min(img(:));
+            maxVal = max(img(:));
+            if maxVal > minVal
+                img_norm = (img - minVal) / (maxVal - minVal);
+                img = round(img_norm * max_conv_val);
+            end
+        end
+    else
+        minVal = min(img(:));
+        maxVal = max(img(:));
+        if maxVal > minVal
+            img = (img - minVal) / (maxVal - minVal);
+        end
     end
 end

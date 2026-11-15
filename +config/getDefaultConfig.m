@@ -3,21 +3,23 @@ function cfg = getDefaultConfig()
     cfg = struct();
     
     % --- 1. 入出力・ファイル設定 (IO) ---
-    cfg.io.csvPathPrimary  = fullfile('data/1bit_reconstruct', 'conv1bit_sim.csv');
-    cfg.io.csvPathFallback = fullfile('data/1bit_reconstruct', 'conv1bit_sim.csv');
+    cfg.io.csvPathPrimary  = "E:\important_data\2bit\2_1kernel_2Gbaud_exp_10G\2_1kernel_2Gbaud.csv";
+    cfg.io.csvPathFallback  = "E:\important_data\2bit\2_1kernel_2Gbaud_exp_10G\2_1kernel_2Gbaud.csv";
+    % cfg.io.csvPathPrimary  = fullfile('data/2bit_reconstruct', 'output_waveform_jikken.csv');
+    % cfg.io.csvPathFallback = fullfile('data/2bit_reconstruct', 'output_waveform_jikken.csv');
     
     % --- 2. ハードウェア・サンプリング設定 (Hardware) ---
-    cfg.hw.currAwgRate         = 16.0e9;             % 実効 16.0 GSa/s
+    cfg.hw.currAwgRate         = 10.0e9;             % 10.0 GSa/s
     cfg.hw.effectiveSymbolRate = 2.0e9;              % 2 Gbaud
     cfg.hw.T_sym               = 1 / cfg.hw.effectiveSymbolRate;    
-    cfg.bit_depth              = 1;                  % 画像のビット深度を設定 (1, 2, 3, ..., 8)
+    cfg.bit_depth              = 2;                  % 画像のビット深度を設定 (1, 2, 3, ..., 8)
 
     % --- 3. プレアンブル設定 (Preamble) ---
     % スーパープレアンブル (Order 13)
     cfg.preamble.super.order = 13;
     cfg.preamble.super.taps  = [13 12 11 8];
     cfg.preamble.super.N_sym = 8191;  % 2^13 - 1
-    cfg.preamble.super.sps   = 5;     % samples per symbol
+    cfg.preamble.super.sps   = 5;
     
     % フレームプレアンブル (Order 8)
     cfg.preamble.frame.order = 8;
@@ -34,19 +36,18 @@ function cfg = getDefaultConfig()
     cfg.vis.numImagesToShow = 4; % 画像として表示するフレーム数
 
     % --- 6. 画像復元・カーネル設定 (Reconstruction) ---
-    % 既存コードの 2x1 マッピングロジックと互換性を保つための設定
     cfg.recon.imageHeight  = 28;
     cfg.recon.imageWidth   = 28;
     cfg.recon.kernelHeight = 2;
     cfg.recon.kernelWidth  = 1;
+    %cfg.recon.kernel_weights = [1; 0]; % 畳み込みなし:[1; 0] 
     
     % --- 7. ZNCC相関・探索設定 (Search Algorithm) ---
-    cfg.search.maxBlockSize      = 2000000;
+    cfg.search.maxBlockSize      = 60000000;
     cfg.search.spSearchOffset    = 400e-9; % SPピークからのエッジ探索開始幅
     cfg.search.spBgNoiseWindow   = 1e-6;   % SPエッジ閾値用の背景ノイズ計算幅
     cfg.search.fpWindowMargin    = 100e-9; % 各フレームのローカル探索ウィンドウ幅
     
     % スーパープレアンブルのエッジ探索フラグ
-    % シミュレーション波形の場合は false、実験データの場合は true に切り替える
-    cfg.search.enableSpEdgeSearch = true; 
+    cfg.search.enableSpEdgeSearch = false; 
 end

@@ -22,7 +22,9 @@ function [t_super_start, t_super_start_idx] = detectSuperPreamble(y_raw, t_raw, 
     conv_sp  = conv_sp(N_sp_ref : evalLen);
     
     % ZNCCの算出とピーク検出
-    E_y_sp  = max(cs_y2(N_sp_ref + 1 : evalLen + 1) - cs_y2(1 : evalLen - N_sp_ref + 1), 1e-12);
+    sum_y   = cs_y(N_sp_ref + 1 : evalLen + 1) - cs_y(1 : evalLen - N_sp_ref + 1);
+    sum_y2  = cs_y2(N_sp_ref + 1 : evalLen + 1) - cs_y2(1 : evalLen - N_sp_ref + 1);
+    E_y_sp  = max(sum_y2 - (sum_y.^2) / N_sp_ref, 1e-12);
     zncc_sp = conv_sp ./ (sqrt(E_y_sp * E_sp_r) + 1e-12);
     [~, znccPeakIdx] = max(zncc_sp);
     
