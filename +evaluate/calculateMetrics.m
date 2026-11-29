@@ -1,4 +1,4 @@
-function metrics = calculateMetrics(recoveredImages, idealImages)
+function metrics = calculateMetrics(recoveredImages, idealImages, cfg)
     % CALCULATEMETRICS - 復元画像と正解画像の評価指標(MSE, PSNR, SSIM)を計算
     
     if length(recoveredImages) ~= length(idealImages)
@@ -7,16 +7,35 @@ function metrics = calculateMetrics(recoveredImages, idealImages)
     end
     
     numImages = min(length(recoveredImages), length(idealImages));
-    numImages = min(length(recoveredImages), length(idealImages));
     
-    % 結果を格納する構造体の初期化
-    metrics.mse  = zeros(numImages, 1);
-    metrics.psnr = zeros(numImages, 1);
-    metrics.ssim = zeros(numImages, 1);
+    % 除外フレーム設定の取得
+    skipFrames = 0;
+    if nargin >= 3 && isfield(cfg, 'frame') && isfield(cfg.frame, 'skipFirstFrames')
+        skipFrames = max(0, min(cfg.frame.skipFirstFrames, numImages - 1));
+    end
+    evalIdx = (skipFrames + 1) : numImages;
     
-    fprintf('\n評価指標 (MSE / PSNR / SSIM) を計算中...\n');
+    % ダイナミックレンジ (Peakval) の自動決定
+    if nargin >= 3 && isfield(cfg, 'bit_depth') && isfield(cfg.recon, 'kernel_weights')
+        max_pixel_val = (2^cfg.bit_depth) - 1;
+        kernel_sum    = sum(cfg.recon.kernel_weights(:));
+        peakVal       = double(max_pixel_val * kernel_sum);
+    else
+        % cfg が渡されない場合は正解画像の最大値から推定 (1.0以下なら1.0)
+        all_ideal = cell2mat(cellfun(@(x) double(x(:)), idealImages(evalIdx), 'UniformOutput', false));
+        peakVal   = max(1.0, max(all_ideal));
+    end
     
-    for k = 1:numImages
+    % 結果を格納する構造体の初期化（除外フレームはNaN）
+    metrics.evalIdx = evalIdx;
+    metrics.mse     = nan(numImages, 1);
+    metrics.psnr    = nan(numImages, 1);
+    metrics.ssim    = nan(numImages, 1);
+    
+    fprintf('\n評価指標 (MSE / PSNR / SSIM) を計算中... (Frame %d〜%d, DynamicRange = %.1f)\n', ...
+        evalIdx(1), evalIdx(end), peakVal);
+    
+    for k = evalIdx
         img_rec   = double(recoveredImages{k});
         img_ideal = double(idealImages{k});
         
@@ -30,9 +49,8 @@ function metrics = calculateMetrics(recoveredImages, idealImages)
         
         % 2. PSNR & SSIM (Image Processing Toolboxが必要)
         try
-            % ピクセル値が0〜1の範囲に正規化されている前提で Peakval = 1.0 に設定
-            metrics.psnr(k) = psnr(img_rec, img_ideal, 1.0);
-            metrics.ssim(k) = ssim(img_rec, img_ideal);
+            metrics.psnr(k) = psnr(img_rec, img_ideal, peakVal);
+            metrics.ssim(k) = ssim(img_rec, img_ideal, 'DynamicRange', peakVal);
         catch
             % ツールボックスがない場合は NaN を返す
             metrics.psnr(k) = NaN;
@@ -40,11 +58,11 @@ function metrics = calculateMetrics(recoveredImages, idealImages)
         end
     end
     
-    % 全体の平均値を計算
-    metrics.mean_mse  = mean(metrics.mse);
-    metrics.mean_psnr = mean(metrics.psnr, 'omitnan');
-    metrics.mean_ssim = mean(metrics.ssim, 'omitnan');
+    % 評価対象範囲の平均値を計算
+    metrics.mean_mse  = mean(metrics.mse(evalIdx), 'omitnan');
+    metrics.mean_psnr = mean(metrics.psnr(evalIdx), 'omitnan');
+    metrics.mean_ssim = mean(metrics.ssim(evalIdx), 'omitnan');
     
-    fprintf('【評価結果平均】 MSE: %.4f | PSNR: %.2f dB | SSIM: %.4f\n', ...
-        metrics.mean_mse, metrics.mean_psnr, metrics.mean_ssim);
+    fprintf('【評価結果平均 (Frame %d〜%d)】 MSE: %.4f | PSNR: %.2f dB | SSIM: %.4f\n', ...
+        evalIdx(1), evalIdx(end), metrics.mean_mse, metrics.mean_psnr, metrics.mean_ssim);
 end

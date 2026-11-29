@@ -32,7 +32,7 @@ idealPath = fullfile('data', dataFolderName, 'ideal_images.mat');
 
 if isfile(idealPath)
     load(idealPath, 'idealImages');
-    metrics = evaluate.calculateMetrics(recoveredImages, idealImages);
+    metrics = evaluate.calculateMetrics(recoveredImages, idealImages, cfg);
 else
     warning('正解データ (%s) が見つかりません。評価をスキップします。', idealPath);
 end

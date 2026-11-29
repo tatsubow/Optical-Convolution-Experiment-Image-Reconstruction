@@ -3,16 +3,16 @@ function cfg = getDefaultConfig()
     cfg = struct();
     
     % --- 1. 入出力・ファイル設定 (IO) ---
-    cfg.io.csvPathPrimary  = "E:\important_data\2bit\2_1kernel_2Gbaud_exp_10G\2_1kernel_2Gbaud.csv";
-    cfg.io.csvPathFallback  = "E:\important_data\2bit\2_1kernel_2Gbaud_exp_10G\2_1kernel_2Gbaud.csv";
+    cfg.io.csvPathPrimary  = "D:\jikken\1bit\2_1kernel_2Gbaud.csv";
+    cfg.io.csvPathFallback  = "C:\Users\tatsu\tanabelab\conv_reconstruct\data\1bit_reconstruct\convolved_waveform_10GSas.csv";
     % cfg.io.csvPathPrimary  = fullfile('data/2bit_reconstruct', 'output_waveform_jikken.csv');
     % cfg.io.csvPathFallback = fullfile('data/2bit_reconstruct', 'output_waveform_jikken.csv');
     
     % --- 2. ハードウェア・サンプリング設定 (Hardware) ---
-    cfg.hw.currAwgRate         = 10.0e9;             % 10.0 GSa/s
-    cfg.hw.effectiveSymbolRate = 2.0e9;              % 2 Gbaud
+    cfg.hw.currAwgRate         = 4.0e9;             % 10.0 GSa/s
+    cfg.hw.effectiveSymbolRate = 0.8e9;              % 2 Gbaud
     cfg.hw.T_sym               = 1 / cfg.hw.effectiveSymbolRate;    
-    cfg.bit_depth              = 2;                  % 画像のビット深度を設定 (1, 2, 3, ..., 8)
+    cfg.bit_depth              = 1;                  % 画像のビット深度を設定 (1, 2, 3, ..., 8)
 
     % --- 3. プレアンブル設定 (Preamble) ---
     % スーパープレアンブル (Order 13)
@@ -29,24 +29,26 @@ function cfg = getDefaultConfig()
     
     % --- 4. フレーム構成設定 (Frame Structure) ---
     cfg.frame.N_pay_sym = 1512; % 1フレームあたりのペイロードシンボル数
-    cfg.frame.numImages = 4;    % 処理する総フレーム（画像）数
+    cfg.frame.numImages = 100;    % 処理する総フレーム（画像）数
+    cfg.frame.skipFirstFrames = 40;
     
     % --- 5. 可視化設定 (Visualization) ---
-    cfg.vis.numFramesToPlot = 4; % 波形グラフに描画するフレーム数
-    cfg.vis.numImagesToShow = 4; % 画像として表示するフレーム数
+    cfg.vis.numFramesToPlot = 100; % 波形グラフに描画するフレーム数
+    cfg.vis.numImagesToShow = 100; % 画像として表示するフレーム数
 
     % --- 6. 画像復元・カーネル設定 (Reconstruction) ---
     cfg.recon.imageHeight  = 28;
     cfg.recon.imageWidth   = 28;
     cfg.recon.kernelHeight = 2;
     cfg.recon.kernelWidth  = 1;
-    %cfg.recon.kernel_weights = [1; 0]; % 畳み込みなし:[1; 0] 
+    cfg.recon.kernel_weights = [1; 1]; % 畳み込みなし:[1; 0] 
+    cfg.recon.samplePhaseOffset = -0.35; % シンボル中心からのサンプリング位相オフセット [T_sym] (通常は0)
     
     % --- 7. ZNCC相関・探索設定 (Search Algorithm) ---
     cfg.search.maxBlockSize      = 60000000;
     cfg.search.spSearchOffset    = 400e-9; % SPピークからのエッジ探索開始幅
     cfg.search.spBgNoiseWindow   = 1e-6;   % SPエッジ閾値用の背景ノイズ計算幅
-    cfg.search.fpWindowMargin    = 100e-9; % 各フレームのローカル探索ウィンドウ幅
+    cfg.search.fpWindowMargin    = 0.3e-6; % 各フレームのローカル探索ウィンドウ幅
     
     % スーパープレアンブルのエッジ探索フラグ
     cfg.search.enableSpEdgeSearch = false; 

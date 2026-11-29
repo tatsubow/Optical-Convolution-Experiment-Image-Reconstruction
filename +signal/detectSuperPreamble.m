@@ -9,6 +9,12 @@ function [t_super_start, t_super_start_idx] = detectSuperPreamble(y_raw, t_raw, 
     
     y_eval = y_raw(1:evalLen); y_eval = y_eval(:);
     
+    % 同期探索専用：低周波ベースラインうねり除去
+    if isfield(cfg.search, 'hpWindowSec') && cfg.search.hpWindowSec > 0
+        winLen = max(3, round(Fs_meas * cfg.search.hpWindowSec));
+        y_eval = y_eval - movmean(y_eval, winLen);
+    end
+    
     % 累積和による高速エネルギー計算
     cs_y   = [0; cumsum(y_eval)]; 
     cs_y2  = [0; cumsum(y_eval.^2)];
@@ -26,7 +32,7 @@ function [t_super_start, t_super_start_idx] = detectSuperPreamble(y_raw, t_raw, 
     sum_y2  = cs_y2(N_sp_ref + 1 : evalLen + 1) - cs_y2(1 : evalLen - N_sp_ref + 1);
     E_y_sp  = max(sum_y2 - (sum_y.^2) / N_sp_ref, 1e-12);
     zncc_sp = conv_sp ./ (sqrt(E_y_sp * E_sp_r) + 1e-12);
-    [~, znccPeakIdx] = max(zncc_sp);
+    [max_sp_zncc, znccPeakIdx] = max(zncc_sp);
     
     % フラグによる処理の分岐
     if isfield(cfg.search, 'enableSpEdgeSearch') && cfg.search.enableSpEdgeSearch
@@ -44,9 +50,11 @@ function [t_super_start, t_super_start_idx] = detectSuperPreamble(y_raw, t_raw, 
             t_super_start_idx = znccPeakIdx;
         end
     else
-        % シミュレーション用：ZNCCのピーク位置をそのまま開始位置とする
+        % シミュレーション・通常用：ZNCCのピーク位置をそのまま開始位置とする
         t_super_start_idx = znccPeakIdx;
     end
     
     t_super_start = t_raw(t_super_start_idx);
+    fprintf('  -> Super Preamble ZNCC Peak: %.4f (t_start = %.3f us)\n', ...
+        max_sp_zncc, t_super_start * 1e6);
 end
