@@ -3,16 +3,16 @@ function cfg = getDefaultConfig()
     cfg = struct();
     
     % --- 1. 入出力・ファイル設定 (IO) ---
-    cfg.io.csvPathPrimary  = "D:\jikken\1bit\2_1kernel_2Gbaud.csv";
-    cfg.io.csvPathFallback  = "C:\Users\tatsu\tanabelab\conv_reconstruct\data\1bit_reconstruct\convolved_waveform_10GSas.csv";
+    cfg.io.csvPathPrimary  = "D:\jikken\2bit\2_1kernel_2Gbaud.csv";
+    cfg.io.csvPathFallback  = "C:\Users\tatsu\tanabelab\conv_reconstruct\data\2bit_reconstruct\convolved_waveform_10GSas.csv";
     % cfg.io.csvPathPrimary  = fullfile('data/2bit_reconstruct', 'output_waveform_jikken.csv');
     % cfg.io.csvPathFallback = fullfile('data/2bit_reconstruct', 'output_waveform_jikken.csv');
     
     % --- 2. ハードウェア・サンプリング設定 (Hardware) ---
-    cfg.hw.currAwgRate         = 4.0e9;             % 10.0 GSa/s
-    cfg.hw.effectiveSymbolRate = 0.8e9;              % 2 Gbaud
+    cfg.hw.currAwgRate         = 10.0e9;             % 10.0 GSa/s
+    cfg.hw.effectiveSymbolRate = 2.0e9;              % 2 Gbaud
     cfg.hw.T_sym               = 1 / cfg.hw.effectiveSymbolRate;    
-    cfg.bit_depth              = 1;                  % 画像のビット深度を設定 (1, 2, 3, ..., 8)
+    cfg.bit_depth              = 8;                  % 画像のビット深度を設定 (1, 2, 3, ..., 8)
 
     % --- 3. プレアンブル設定 (Preamble) ---
     % スーパープレアンブル (Order 13)

@@ -118,7 +118,38 @@ function [recoveredImages, frameBoundaries] = extractFrames(t_raw, y_raw, t_supe
         phaseOffset = cfg.recon.samplePhaseOffset;
     end
 
-    % --- 3. 確定したフレーム境界からペイロード切り出し ＆ 生画像再構成（元波形を使用） ---
+    % --- 3. 確定したフレーム境界からペイロード ＆ プリアンブルを切り出し ---
+    % 理想フレームプリアンブルのレベル列を生成（Low/High位置の特定用）
+    ord  = cfg.preamble.frame.order;
+    taps = cfg.preamble.frame.taps;
+    reg  = ones(1, ord);
+    bits = zeros(2^ord - 1, 1);
+    for ii = 1:length(bits)
+        bits(ii) = reg(end);
+        fb = 0;
+        for kk = 1:length(taps)
+            fb = xor(fb, reg(ord - taps(kk) + 1));
+        end
+        reg = [fb, reg(1:end-1)];
+    end
+    sym = ([bits; 0] * 2) - 1;
+    w = cfg.recon.kernel_weights(:);
+    if length(w) >= 2 && w(2) ~= 0
+        ideal_fp = w(1) * sym + w(2) * [-1; sym(1:end-1)];
+    else
+        ideal_fp = sym;
+    end
+    
+    % 先頭1シンボル目は直前フレームの影響を避けるため除外
+    tol = 1e-6;
+    idx_fp_low  = find(abs(ideal_fp - min(ideal_fp)) < tol);
+    idx_fp_high = find(abs(ideal_fp - max(ideal_fp)) < tol);
+    idx_fp_low(idx_fp_low == 1)   = [];
+    idx_fp_high(idx_fp_high == 1) = [];
+    
+    fp_low_vals  = [];
+    fp_high_vals = [];
+    
     for k = 1:numImages
         fp_actual_start_t  = fp_starts(k);
         fp_actual_end_t    = fp_actual_start_t + N_fp_sym * T_sym;
@@ -130,6 +161,16 @@ function [recoveredImages, frameBoundaries] = extractFrames(t_raw, y_raw, t_supe
         frameBoundaries(k).pay_start = pay_actual_start_t;
         frameBoundaries(k).pay_end   = pay_actual_end_t;
         
+        % 安定フレームのプリアンブルから Low / High の生電圧を収集
+        if ismember(k, valid_idx)
+            fp_centers_t = fp_actual_start_t + ((1:N_fp_sym) - 0.5 + phaseOffset) * T_sym;
+            fp_samples   = interp1(t_raw, y_raw, fp_centers_t, 'linear', 'extrap');
+            fp_samples   = fp_samples(:);
+            fp_low_vals  = [fp_low_vals;  fp_samples(idx_fp_low)];  %#ok<AGROW>
+            fp_high_vals = [fp_high_vals; fp_samples(idx_fp_high)]; %#ok<AGROW>
+        end
+        
+        % ペイロードのサンプリング
         sym_centers_t = pay_actual_start_t + ((1:N_pay_sym) - 0.5 + phaseOffset) * T_sym;
         sym_samples   = interp1(t_raw, y_raw, sym_centers_t, 'linear', 'extrap');
         
@@ -137,12 +178,11 @@ function [recoveredImages, frameBoundaries] = extractFrames(t_raw, y_raw, t_supe
         rawImages{k} = reconstruct.applyKernelMapping(sym_samples, cfg);
     end
     
-    % --- 4. 安定フレームのみから共通基準（V_min / V_max）を算出 ---
-    all_pixels = cell2mat(cellfun(@(x) x(:), rawImages(valid_idx), 'UniformOutput', false));
-    V_min = prctile(all_pixels, 25);
-    V_max = prctile(all_pixels, 99.5);
+    % --- 4. 安定フレームのプリアンブル基準で V_min / V_max を算出 ---
+    V_min = median(fp_low_vals);
+    V_max = median(fp_high_vals);
     denom = max(V_max - V_min, 1e-12);
-    fprintf('  -> 量子化基準 (Frame %d〜%d): V_min = %.5f, V_max = %.5f\n', ...
+    fprintf('  -> 量子化基準 [FP基準] (Frame %d〜%d): V_min = %.5f, V_max = %.5f\n', ...
         valid_idx(1), valid_idx(end), V_min, V_max);
     
     % --- 5. 共通基準で全フレームを一括量子化 ---
